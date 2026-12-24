@@ -134,9 +134,9 @@ fun MediaCard(item: Media, focused: Boolean, banner: ImageBitmap? = null) {
         if (item.wide != null && item.wide != item.poster && open > 0f) {
             AsyncImage(item.wide, null, Modifier.fillMaxSize().alpha(open), contentScale = ContentScale.Crop)
         }
-        if (item.packageName != null) {
+        if (item.packageName != null || item.places.isNotEmpty()) {
             Text(
-                item.sourceLabel,
+                item.sourceLabel + if (item.places.size > 1) "  +${item.places.size - 1}" else "",
                 Modifier.align(Alignment.TopStart).padding(8.dp)
                     .background(Color.Black.copy(alpha = 0.65f), RoundedCornerShape(4.dp))
                     .padding(horizontal = 6.dp, vertical = 2.dp),
@@ -164,7 +164,8 @@ fun InfoLine(item: Media, size: Int, modifier: Modifier = Modifier) {
         item.officialRating?.let { add(it to true) }
         item.runtimeMinutes?.let { add((if (it >= 60) "${it / 60}h ${it % 60}m" else "${it}m") to false) }
         if (item.genres.isNotEmpty()) add(item.genres.take(3).joinToString(", ") to false)
-        if (item.packageName != null) add(item.sourceLabel to true)
+        if (item.places.isNotEmpty()) item.places.forEach { add(it.sourceLabel to true) }
+        else if (item.packageName != null) add(item.sourceLabel to true)
     }
     if (parts.isEmpty() && item.communityRating == null) return
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {

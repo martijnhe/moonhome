@@ -8,7 +8,7 @@ import java.util.UUID
 enum class HomeLayout(val label: String, val detail: String) {
     Moonfin("Moonfin", "A big banner from your library, and details under every row."),
     Compact("Compact", "Continue Watching on top, then apps. More rows on screen at once."),
-    Simple("Simple", "Big app icons and Continue Watching. Nothing else."),
+    Simple("Simple", "Big app icons, Continue Watching and For You. Nothing else."),
 }
 
 /** Everything the launcher remembers. Kept in private app storage and out of backups. */

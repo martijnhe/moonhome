@@ -11,8 +11,8 @@ android {
         applicationId = "nl.moonhome"
         minSdk = 28
         targetSdk = 34 // The Streamer shipped with Android 14.
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
     }
 
     buildTypes {
@@ -45,4 +45,5 @@ dependencies {
     implementation("io.coil-kt.coil3:coil-compose:3.6.3")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.6.3")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    testImplementation("junit:junit:4.13.2")
 }

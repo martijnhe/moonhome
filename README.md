@@ -10,14 +10,16 @@ Moonhome is its own code and not made by the Moonfin team; the colours, sizes an
 - **Setup** on the first start: choose a layout, connect Jellyfin, pick your apps. Run it again from
   Settings > Home screen
 - **Three layouts**, also in Settings > Home screen: *Moonfin* (big banner, details under every row),
-  *Compact* (Continue Watching on top, more rows at once) and *Simple* (big app icons and Continue Watching)
+  *Compact* (Continue Watching on top, more rows at once) and *Simple* (big app icons, Continue Watching and For You)
 - **Featured banner**: random films and series from your own library, in the Moonfin layout (can be turned off)
 - **Apps**: round icons; hold OK on one to move, remove or uninstall it
 - **Continue Watching**: Jellyfin and your other apps together, most recent first
 - **Next Up** and **Latest** for each Jellyfin library
-- **For You**: suggestions from your Jellyfin server ("Because you watched…"), and the rows streaming apps
-  make for Android TV home screens. The apps choose what's in theirs, and not every app makes them; switch
-  them off with "Lists other apps share" in Settings > Home screen
+- **For You**: one row that mixes suggestions from your Jellyfin server with the ones streaming apps make for
+  Android TV home screens. A title that several of them have is one card, and picking it asks where to watch.
+  Apps only tell what they suggest, not everything they have, so a title can be on a service without showing it.
+  The apps choose what they suggest, and not every app does; switch them off with "Lists other apps share" in
+  Settings > Home screen
 - **Search** through your apps and Jellyfin
 - **Settings** in the same style, in Google TV's order. What only Google's settings app may change
   (Wi-Fi, accounts, pairing, resolution) is in the menu too, with an arrow, and opens Google's page
@@ -49,9 +51,15 @@ address of your real one. Ports 8096 and 30013 (TrueNAS) are tried by themselves
 
 ## Put it on the Streamer
 
-You need this folder, `adb`, and an APK: build it (below), or download one from
-[Releases](https://github.com/martijnhe/moonhome/releases) and put `APK=/path/to/moonhome.apk` in front of the
-install command. Only tried on a Google TV Streamer with Android 14.
+You need:
+
+- A Google TV or Android TV device with Android 9 or newer. Only tried on a Google TV Streamer with Android 14
+- **[Moonfin](https://github.com/Moonfin-Client/Moonfin-Core)** on the TV, to play your Jellyfin titles: Moonhome shows them, but opens
+  them in Moonfin. The official Jellyfin app works too. Without Jellyfin you need neither
+- A Jellyfin server, if you want your own films and series on the home screen
+- A computer with this folder and `adb`
+- An APK: build it (below), or download one from [Releases](https://github.com/martijnhe/moonhome/releases) and put
+  `APK=/path/to/moonhome.apk` in front of the install command
 
 1. On the TV: Settings > System > About, press OK on "Android TV OS build" seven times.
 2. Settings > System > Developer options > Wireless debugging: turn it on and choose "Pair device with pairing code".

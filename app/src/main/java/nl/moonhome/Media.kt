@@ -1,5 +1,7 @@
 package nl.moonhome
 
+enum class Kind { Movie, Series, /** Music, channels, games. */ Other }
+
 /** One card in a media row, from Jellyfin or from another app's Continue Watching. */
 data class Media(
     val key: String,
@@ -14,6 +16,11 @@ data class Media(
     val watchedKey: String? = null,
     val sourceLabel: String = "Jellyfin",
     val title: String,
+    val originalTitle: String? = null,
+    /** Null when the app didn't say, or not usefully. */
+    val kind: Kind? = null,
+    /** Everywhere this title can be watched, if that's more than one place. */
+    val places: List<Media> = emptyList(),
     /** "S2 E5 · Episode name" for episodes. */
     val lead: String = "",
     val overview: String = "",

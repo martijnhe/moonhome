@@ -98,11 +98,15 @@ class Listings : ContentProvider() {
             if (on) addRow(arrayOf<Any?>(7, context!!.packageName, "Popular now"))
         }
         if (uri.lastPathSegment == "preview_program") return MatrixCursor(arrayOf(
-            "_id", "package_name", "channel_id", "weight", "title", "short_description", "intent_uri", "browsable",
+            "_id", "package_name", "channel_id", "weight", "title", "short_description", "intent_uri", "browsable", "type", "release_date",
         )).apply {
-            if (on) listOf("Night Ferry", "Glasshouse", "The Quiet Mile").forEachIndexed { i, t ->
+            if (on) listOf(
+                Triple("Night Ferry", 0, "2024"),
+                // Two that the pretend Jellyfin has as well, and a remake that it doesn't.
+                Triple("PAPER TIGERS CLUB (2021)", 0, "2021-05-01"), Triple("Low Tide", 1, "2025"), Triple("Nightjar", 0, "1987"),
+            ).forEachIndexed { i, (t, type, date) ->
                 val go = Intent(context, Player::class.java).putExtra("title", t).putExtra("at", 0)
-                addRow(arrayOf<Any?>(50 + i, context!!.packageName, 7, 10 - i, t, "Suggested by a pretend streaming service.", go.toUri(Intent.URI_INTENT_SCHEME), 1))
+                addRow(arrayOf<Any?>(50 + i, context!!.packageName, 7, 10 - i, t, "Suggested by a pretend streaming service.", go.toUri(Intent.URI_INTENT_SCHEME), 1, type, date))
             }
         }
         val c = MatrixCursor(arrayOf(

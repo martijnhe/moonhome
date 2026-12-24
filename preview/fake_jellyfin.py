@@ -119,6 +119,7 @@ class Handler(BaseHTTPRequestHandler):
         if p == "/Items":
             every = [movie(n) for n in range(8)] + [show(n) for n in range(4)]
             if t := q.get("searchTerm"): return items([i for i in every if t.lower() in i["Name"].lower()])
+            if "sortBy" not in q: return items(every)
             return items([every[i] for i in (1, 8, 3, 7, 9, 0)])
         if m := re.fullmatch(r"/UserPlayedItems/(\w+)", p): state["pos"].pop(m[1], None); return self.send({})
         if m := re.fullmatch(r"/UserItems/(\w+)/UserData", p): state["pos"].pop(m[1], None); return self.send({})

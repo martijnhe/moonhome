@@ -213,6 +213,15 @@ class Jellyfin(private val deviceId: String) {
         MediaRow("rec:$i:$name", title, j.items().map { media(s, it) })
     }
 
+    /** Every film and series, to tell which suggestions you already have. */
+    suspend fun everything(s: Session): List<Media> = JSONObject(
+        get(
+            s, "/Items",
+            "userId" to s.userId, "recursive" to true, "includeItemTypes" to "Movie,Series",
+            "fields" to "OriginalTitle", "enableTotalRecordCount" to false,
+        ),
+    ).items().map { media(s, it) }
+
     suspend fun similar(s: Session, id: String): List<Media> = JSONObject(
         get(s, "/Items/$id/Similar", "userId" to s.userId, "limit" to 16, "fields" to FIELDS),
     ).items().map { media(s, it) }
@@ -273,6 +282,8 @@ class Jellyfin(private val deviceId: String) {
             key = "jf:$id",
             jellyfinId = id,
             seriesId = seriesId,
+            originalTitle = j.text("OriginalTitle").takeIf { !episode },
+            kind = when (j.optString("Type")) { "Movie" -> Kind.Movie; "Series", "Episode" -> Kind.Series; else -> Kind.Other },
             title = if (episode) j.text("SeriesName") ?: j.optString("Name") else j.optString("Name"),
             lead = if (!episode) "" else listOfNotNull(
                 if (season >= 0 && number >= 0) "S$season E$number" else null,

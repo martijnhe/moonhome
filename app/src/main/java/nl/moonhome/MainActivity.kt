@@ -109,7 +109,10 @@ class MainActivity : MoonActivity(), HomeActions {
 
     override fun open(app: AppEntry) { go(Apps.launchIntent(app)) }
 
-    override fun open(item: Media) = open(item, play = item.key in continueKeys())
+    override fun open(item: Media) {
+        if (item.places.isEmpty()) open(item, play = item.key in continueKeys())
+        else menu = Menu("Where do you want to watch ${item.title}?", item.places.map { p -> MenuChoice(p.sourceLabel) { open(p, play = false) } })
+    }
 
     /** Continue Watching and Next Up play at once; elsewhere you get the details page. */
     private fun continueKeys() =
@@ -154,7 +157,10 @@ class MainActivity : MoonActivity(), HomeActions {
 
     override fun menu(item: Media) {
         menu = Menu(item.title, buildList {
-            if (item.jellyfinId == null) {
+            if (item.places.isNotEmpty()) {
+                item.places.forEach { p -> add(MenuChoice("Open in ${p.sourceLabel}") { open(p, play = false) }) }
+                if (item.jellyfinId != null) add(MenuChoice("Mark as watched") { model.markWatched(item) })
+            } else if (item.jellyfinId == null) {
                 add(MenuChoice("Open in ${item.sourceLabel}") { open(item) })
                 item.watchedKey?.let { key -> add(MenuChoice("Remove from Continue Watching") { WatchLog.remove(key) }) }
             }

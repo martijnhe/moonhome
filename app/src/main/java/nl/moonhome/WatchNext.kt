@@ -50,6 +50,14 @@ object WatchNext {
             intentUri = intentUri,
             sourceLabel = label,
             title = text(WatchNextPrograms.COLUMN_TITLE) ?: label,
+            kind = when (text(WatchNextPrograms.COLUMN_TYPE)?.toIntOrNull()) {
+                // Disney+ and Prime Video call their films and series clips.
+                null, WatchNextPrograms.TYPE_CLIP, WatchNextPrograms.TYPE_EVENT -> null
+                WatchNextPrograms.TYPE_MOVIE -> Kind.Movie
+                WatchNextPrograms.TYPE_TV_SERIES, WatchNextPrograms.TYPE_TV_SEASON, WatchNextPrograms.TYPE_TV_EPISODE -> Kind.Series
+                else -> Kind.Other
+            },
+            year = text(WatchNextPrograms.COLUMN_RELEASE_DATE)?.take(4)?.toIntOrNull()?.takeIf { it in 1880..2100 },
             lead = listOfNotNull(
                 if (season != null && episode != null) "S$season E$episode" else null,
                 text(WatchNextPrograms.COLUMN_EPISODE_TITLE),
