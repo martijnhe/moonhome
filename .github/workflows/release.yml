@@ -9,6 +9,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: gh release create v1.1 moonhome-1.1.apk --repo "$GITHUB_REPOSITORY" --target 05367009c1963e87ac46e25512bb4d5f53c18203 --title "Moonhome 1.1" --notes-file notes.md
+      - run: gh release create v1.2 moonhome-1.2.apk --repo "$GITHUB_REPOSITORY" --target 31c8af8468cd7a5cbbf3e669362202b8f4968868 --title "Moonhome 1.2" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}
