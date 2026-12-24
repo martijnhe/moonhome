@@ -52,6 +52,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("holdHomeSet", false)
         set(v) = sp.edit { putBoolean("holdHomeSet", v) }
 
+    /** Apps that were asked to make their rows of suggestions. */
+    var askedForRows: Set<String>
+        get() = sp.getStringSet("askedForRows", emptySet())!!.toSet()
+        set(v) = sp.edit { putStringSet("askedForRows", v) }
+
     var layout: HomeLayout
         get() = HomeLayout.entries.firstOrNull { it.name == sp.getString("layout", null) } ?: HomeLayout.Moonfin
         set(v) = sp.edit { putString("layout", v.name) }

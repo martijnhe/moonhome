@@ -15,6 +15,9 @@ Moonhome is its own code and not made by the Moonfin team; the colours, sizes an
 - **Apps**: round icons; hold OK on one to move, remove or uninstall it
 - **Continue Watching**: Jellyfin and your other apps together, most recent first
 - **Next Up** and **Latest** for each Jellyfin library
+- **For You**: suggestions from your Jellyfin server ("Because you watched…"), and the rows streaming apps
+  make for Android TV home screens. The apps choose what's in theirs, and not every app makes them; switch
+  them off with "Lists other apps share" in Settings > Home screen
 - **Search** through your apps and Jellyfin
 - **Settings** in the same style, in Google TV's order. What only Google's settings app may change
   (Wi-Fi, accounts, pairing, resolution) is in the menu too, with an arrow, and opens Google's page
@@ -27,8 +30,7 @@ Jellyfin items play in Moonfin or the official Jellyfin app, whichever you have 
 
 Other apps get into Continue Watching in two ways:
 
-- They share a list with Android TV. Those cards open the exact title. On the Streamer this list was empty
-  when checked on 24 December 2026, so don't count on it.
+- They share a list with Android TV. Those cards open the exact title. Not every service does this.
 - Moonhome remembers what it saw playing, once it has played for a minute. Those cards open the app, not the
   title. How much a card shows depends on the app: title, picture and position if it gives them, otherwise
   just a card for the app. This list stays on the TV and can be turned off in Settings > Home screen. It only
@@ -46,6 +48,10 @@ play it for a minute and it turns up in Continue Watching. For the demo server c
 address of your real one. Ports 8096 and 30013 (TrueNAS) are tried by themselves; add any other, like `nas:1234`.
 
 ## Put it on the Streamer
+
+You need this folder, `adb`, and an APK: build it (below), or download one from
+[Releases](https://github.com/martijnhe/moonhome/releases) and put `APK=/path/to/moonhome.apk` in front of the
+install command. Only tried on a Google TV Streamer with Android 14.
 
 1. On the TV: Settings > System > About, press OK on "Android TV OS build" seven times.
 2. Settings > System > Developer options > Wireless debugging: turn it on and choose "Pair device with pairing code".

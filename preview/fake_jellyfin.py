@@ -111,6 +111,10 @@ class Handler(BaseHTTPRequestHandler):
             return items([{"Id": "lm", "Name": "Movies", "CollectionType": "movies"}, {"Id": "ls", "Name": "Shows", "CollectionType": "tvshows"}])
         if p == "/UserItems/Resume": return items([MAKE[i[0]](int(i[1:])) for i in state["pos"]])
         if p == "/Shows/NextUp": return items([episode(1), episode(3)])
+        if p == "/Items/Suggestions": return items([movie(5), show(2), movie(7), show(0), movie(4)])
+        if p == "/Movies/Recommendations":
+            return self.send([{"RecommendationType": "SimilarToRecentlyPlayed", "BaselineItemName": movie(1)["Name"], "Items": [movie(n) for n in (6, 2, 0)]}])
+        if re.fullmatch(r"/Items/\w+/Similar", p): return items([show(3), show(1), show(2)])
         if p == "/Items/Latest": return self.send([movie(n) for n in range(8)] if q["parentId"] == "lm" else [show(n) for n in range(4)])
         if p == "/Items":
             every = [movie(n) for n in range(8)] + [show(n) for n in range(4)]

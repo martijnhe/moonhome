@@ -39,6 +39,10 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     /** Why Jellyfin's rows are missing or old, or null when all is well. */
     var problem by mutableStateOf<String?>(null); private set
 
+    /** The For You tab. Null until it has been looked up. */
+    var picks by mutableStateOf<List<MediaRow>?>(null); private set
+    private var picking: Job? = null
+
     private var resume by mutableStateOf<List<Media>>(emptyList())
     private var elsewhere by mutableStateOf<List<Media>>(emptyList())
     private var others by mutableStateOf<List<MediaRow>>(emptyList())
@@ -69,6 +73,7 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
             val order = prefs.appOrder.withIndex().associate { (i, p) -> p to i }
             // New apps go to the end, alphabetically.
             apps = loaded.sortedBy { order[it.packageName] ?: Int.MAX_VALUE }
+            withContext(Dispatchers.IO) { Picks.ask(getApplication(), prefs, loaded.map { it.packageName }) }
         }
     }
 
@@ -126,11 +131,38 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun loadPicks() {
+        if (picking?.isActive == true) return
+        picking = viewModelScope.launch {
+            val s = session
+            // One that fails shouldn't take the rest along.
+            suspend fun <T> part(none: T, block: suspend () -> T): T =
+                try { block() } catch (e: CancellationException) { throw e } catch (_: Exception) { none }
+
+            coroutineScope {
+                val fromApps = async(Dispatchers.IO) {
+                    if (!otherApps || !WatchNext.allowed(getApplication())) emptyList()
+                    else Picks.read(getApplication(), if (s != null) Apps.JELLYFIN_CLIENTS else emptySet())
+                }
+                val mine = if (s == null) null else async { part(emptyList()) { jellyfin.suggestions(s) } }
+                val films = if (s == null) null else async { part(emptyList()) { jellyfin.recommendations(s) } }
+                val series = if (s == null) emptyList() else
+                    (resume + others.firstOrNull { it.key == "next" }?.items.orEmpty()).filter { it.seriesId != null }
+                        .distinctBy { it.seriesId }.take(3)
+                        .map { m -> async { MediaRow("like:${m.seriesId}", "Because you watch ${m.title}", part(emptyList()) { jellyfin.similar(s, m.seriesId!!) }) } }
+                val rows = listOf(MediaRow("mine", "From your Jellyfin", mine?.await().orEmpty())) +
+                    fromApps.await() + series.map { it.await() } + films?.await().orEmpty()
+                picks = rows.map { r -> r.copy(items = r.items.distinctBy { it.key }) }.filter { it.items.isNotEmpty() }.distinctBy { it.key }
+            }
+        }
+    }
+
     fun connect(s: Session?) {
         val old = session
         if (s == null && old != null) viewModelScope.launch { jellyfin.signOut(old) }
         prefs.session = s
         session = s
+        picking?.cancel(); picks = null
         resume = emptyList(); others = emptyList(); featured = emptyList(); libraries = emptyList()
         problem = null
         start()

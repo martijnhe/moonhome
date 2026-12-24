@@ -10,7 +10,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 ADB="${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools/adb"
-APK=app/build/outputs/apk/release/app-release.apk
+APK="${APK:-app/build/outputs/apk/release/app-release.apk}"
 # Google's home screen, and the setup app that switches it back on by itself.
 GOOGLE="com.google.android.apps.tv.launcherx com.google.android.tungsten.setupwraith"
 

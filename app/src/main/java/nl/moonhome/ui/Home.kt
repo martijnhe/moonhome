@@ -37,6 +37,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Recommend
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tv
@@ -108,6 +109,8 @@ class HomeState {
     val toolbar = FocusRequester()
     var current by mutableStateOf(APPS)
     var slide by mutableIntStateOf(0)
+    /** Showing the For You tab instead of the home rows. */
+    var forYou by mutableStateOf(false)
     /** Package being moved along the apps row, if any. */
     var moving by mutableStateOf<String?>(null)
 
@@ -117,12 +120,13 @@ class HomeState {
     var covered by mutableStateOf(false)
 
     fun focus(key: String) {
-        if (!covered) runCatching { row(key).focus.requestFocus() }
+        if (!covered) runCatching { (if (key.isEmpty()) toolbar else row(key).focus).requestFocus() }
     }
 
     /** Back to how Home looks when it's first opened. */
     fun reset() {
         moving = null
+        forYou = false
         rowStates.values.forEach { it.index = 0 }
         current = APPS
         focus(APPS)
@@ -139,22 +143,25 @@ class HomeState {
 fun Home(model: HomeModel, state: HomeState, actions: HomeActions) {
     val featured = model.featured
     val layout = model.layout
-    val hero = layout == HomeLayout.Moonfin && model.showHero && featured.isNotEmpty()
-    val rows = model.rows
-    val connect = model.session == null
+    val forYou = state.forYou
+    val hero = !forYou && layout == HomeLayout.Moonfin && model.showHero && featured.isNotEmpty()
+    val rows = if (forYou) model.picks.orEmpty() else model.rows
+    val connect = !forYou && model.session == null
     /** Rows above the apps: Continue Watching, in the compact layout. */
-    val (above, below) = rows.partition { layout == HomeLayout.Compact && it.key == "continue" }
-    val sections = remember(hero, rows, connect, layout) {
+    val (above, below) = rows.partition { !forYou && layout == HomeLayout.Compact && it.key == "continue" }
+    val sections = remember(hero, rows, connect, layout, forYou) {
         buildList {
             if (hero) add(HomeState.HERO)
             above.forEach { add(it.key) }
-            add(HomeState.APPS)
+            if (!forYou) add(HomeState.APPS)
             if (connect) add(HomeState.CONNECT)
             below.forEach { add(it.key) }
         }
     }
     val tops = remember { mutableStateMapOf<String, Float>() }
-    val current = if (state.current in sections) state.current else HomeState.APPS
+    /** Where the page starts. Empty while For You has no rows, which leaves the top bar. */
+    val anchor = if (forYou) sections.firstOrNull().orEmpty() else HomeState.APPS
+    val current = if (state.current in sections) state.current else anchor
     val density = LocalDensity.current
     val navbar = with(density) { (Moon.toolbarHeight - 6.dp).toPx() }
 
@@ -165,18 +172,20 @@ fun Home(model: HomeModel, state: HomeState, actions: HomeActions) {
     }
 
     // Switched in Settings: start the new layout from its apps.
-    LaunchedEffect(layout) { if (state.covered) state.current = HomeState.APPS }
+    LaunchedEffect(layout) { if (state.covered && !state.forYou) state.current = HomeState.APPS }
 
     // A refresh can take away the row that had focus.
     LaunchedEffect(sections, state.covered) {
         if (!state.covered && state.current !in sections) {
-            state.current = HomeState.APPS
+            state.current = anchor
+            // For You opens from the top bar and fills in under it; don't pull focus down.
+            if (forYou) return@LaunchedEffect
             delay(50)
             state.focus(HomeState.APPS)
         }
     }
 
-    val top = sections.indexOf(current) <= sections.indexOf(HomeState.APPS)
+    val top = sections.indexOf(current) <= sections.indexOf(anchor)
     LaunchedEffect(current, tops[current]) {
         state.scroll.animateScrollTo(
             if (top) 0 else ((tops[current] ?: return@LaunchedEffect) - navbar).toInt().coerceAtLeast(0),
@@ -197,6 +206,7 @@ fun Home(model: HomeModel, state: HomeState, actions: HomeActions) {
 
     BackHandler {
         if (state.moving != null) state.moving = null
+        else if (forYou && current != anchor) { state.current = anchor; state.focus(anchor) }
         else if (current != HomeState.APPS || state.row(HomeState.APPS).index > 0) state.reset()
     }
 
@@ -235,7 +245,7 @@ fun Home(model: HomeModel, state: HomeState, actions: HomeActions) {
 
             above.forEach { row(it) }
 
-            Section(HomeState.APPS, sections, current, tops) {
+            if (!forYou) Section(HomeState.APPS, sections, current, tops) {
                 val size = if (layout == HomeLayout.Simple) 128.dp else Moon.appSize
                 RowTitle("Apps", if (state.moving != null) "Left and right to move, OK when done" else null)
                 LockedRow(
@@ -260,6 +270,10 @@ fun Home(model: HomeModel, state: HomeState, actions: HomeActions) {
             }
 
             below.forEach { row(it) }
+            if (forYou && rows.isEmpty()) Text(
+                if (model.picks == null) "Looking for something to watch…" else "Nothing yet. Connect Jellyfin in Settings, or open your streaming apps once so they can add their rows.",
+                Modifier.padding(Moon.rowInset), fontSize = 16.sp, color = Color.White.copy(alpha = 0.7f),
+            )
             if (rows.isEmpty() && model.problem != null) {
                 Text(model.problem!!, Modifier.padding(Moon.rowInset), color = Color.White.copy(alpha = 0.7f))
             }
@@ -406,6 +420,7 @@ private fun Toolbar(model: HomeModel, state: HomeState, actions: HomeActions, on
             verticalAlignment = Alignment.CenterVertically,
         ) {
             NavButton(Icons.Rounded.Home, "Home", Modifier.focusRequester(state.toolbar)) { state.reset() }
+            NavButton(Icons.Rounded.Recommend, "For You", lit = state.forYou) { state.forYou = true; model.loadPicks() }
             NavButton(Icons.Rounded.Search, "Search") { actions.showSearch() }
             NavButton(Icons.Rounded.Apps, "Apps") { actions.showApps() }
             model.libraries.take(5).forEach { library ->
@@ -451,10 +466,10 @@ private fun Avatar(model: HomeModel, modifier: Modifier, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NavButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+private fun NavButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, lit: Boolean = false, onClick: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val fill by animateColorAsState(if (focused) Color.White else Color.Transparent, tween(150), label = "nav")
-    val ink = if (focused) Color.Black else Color.White.copy(alpha = 0.7f)
+    val ink = if (focused) Color.Black else if (lit) Moon.accent else Color.White.copy(alpha = 0.7f)
     Row(
         modifier.height(48.dp).clip(RoundedCornerShape(36.dp)).background(fill)
             .press({ focused = it }, onClick = onClick).padding(horizontal = 14.dp),

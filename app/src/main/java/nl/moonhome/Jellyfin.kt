@@ -192,6 +192,31 @@ class Jellyfin(private val deviceId: String) {
         ),
     ).items().map { media(s, it) }
 
+    // ---- Suggestions. The server works these out from what you watched. ----
+
+    suspend fun suggestions(s: Session): List<Media> = JSONObject(
+        get(s, "/Items/Suggestions", "userId" to s.userId, "type" to "Movie,Series", "limit" to 20, "fields" to FIELDS),
+    ).items().map { media(s, it) }
+
+    /** "Because you watched …" rows. */
+    suspend fun recommendations(s: Session): List<MediaRow> = JSONArray(
+        get(s, "/Movies/Recommendations", "userId" to s.userId, "categoryLimit" to 5, "itemLimit" to 16, "fields" to FIELDS),
+    ).objects().mapIndexedNotNull { i, j ->
+        val name = j.text("BaselineItemName") ?: return@mapIndexedNotNull null
+        val title = when (j.optString("RecommendationType")) {
+            "SimilarToRecentlyPlayed" -> "Because you watched $name"
+            "SimilarToLikedItem" -> "Because you like $name"
+            "HasDirectorFromRecentlyPlayed", "HasLikedDirector" -> "Directed by $name"
+            "HasActorFromRecentlyPlayed", "HasLikedActor" -> "With $name"
+            else -> name
+        }
+        MediaRow("rec:$i:$name", title, j.items().map { media(s, it) })
+    }
+
+    suspend fun similar(s: Session, id: String): List<Media> = JSONObject(
+        get(s, "/Items/$id/Similar", "userId" to s.userId, "limit" to 16, "fields" to FIELDS),
+    ).items().map { media(s, it) }
+
     suspend fun search(s: Session, term: String): List<Media> = JSONObject(
         get(
             s, "/Items",
@@ -247,6 +272,7 @@ class Jellyfin(private val deviceId: String) {
         return Media(
             key = "jf:$id",
             jellyfinId = id,
+            seriesId = seriesId,
             title = if (episode) j.text("SeriesName") ?: j.optString("Name") else j.optString("Name"),
             lead = if (!episode) "" else listOfNotNull(
                 if (season >= 0 && number >= 0) "S$season E$number" else null,

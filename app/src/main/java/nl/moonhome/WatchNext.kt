@@ -4,14 +4,15 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.Cursor
+import android.util.Log
 import android.media.tv.TvContract.WatchNextPrograms
 
 const val READ_TV_LISTINGS = "android.permission.READ_TV_LISTINGS"
 
 /**
  * What other apps put in Android TV's own Continue Watching list. Any app with
- * READ_TV_LISTINGS may read it, unless the publishing app opted out. It can
- * well be empty: [PlaybackTracker] is for services that don't fill it.
+ * READ_TV_LISTINGS may read it, unless the publishing app opted out. Not
+ * every service fills it: [PlaybackTracker] is for the ones that don't.
  */
 object WatchNext {
     fun allowed(context: Context) =
@@ -20,11 +21,13 @@ object WatchNext {
     fun read(context: Context, skipPackages: Set<String>): List<Media> = runCatching {
         // The provider refuses a selection from ordinary apps, so filter here.
         context.contentResolver.query(WatchNextPrograms.CONTENT_URI, null, null, null, null)?.use { c ->
-            buildList { while (c.moveToNext()) item(context, c, skipPackages)?.let(::add) }
+            buildList { while (c.moveToNext()) item(context, c, skipPackages, "wn")?.let(::add) }
+                .also { Log.i("Moonhome", "watch next per app: ${it.groupingBy { m -> m.packageName }.eachCount()}") }
         }
     }.getOrNull().orEmpty()
 
-    private fun item(context: Context, c: Cursor, skip: Set<String>): Media? {
+    /** Also reads suggestions: both tables name these columns alike. */
+    fun item(context: Context, c: Cursor, skip: Set<String>, prefix: String): Media? {
         fun text(name: String) = c.getColumnIndex(name).takeIf { it >= 0 }?.let(c::getString)?.ifEmpty { null }
         fun long(name: String) = c.getColumnIndex(name).takeIf { it >= 0 }?.let(c::getLong) ?: 0L
 
@@ -42,7 +45,7 @@ object WatchNext {
         val episode = text(WatchNextPrograms.COLUMN_EPISODE_DISPLAY_NUMBER)
         val art = text(WatchNextPrograms.COLUMN_POSTER_ART_URI)
         return Media(
-            key = "wn:${long(WatchNextPrograms._ID)}",
+            key = "$prefix:${long(WatchNextPrograms._ID)}",
             packageName = pkg,
             intentUri = intentUri,
             sourceLabel = label,

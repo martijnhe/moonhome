@@ -93,6 +93,18 @@ class Listings : ContentProvider() {
     override fun query(uri: Uri, projection: Array<String>?, selection: String?, args: Array<String>?, sort: String?): Cursor {
         // The real one refuses this from ordinary apps.
         if (!selection.isNullOrEmpty()) throw SecurityException("Selection not allowed for $uri")
+        val on = context!!.getSharedPreferences("x", 0).getBoolean("share", false)
+        if (uri.lastPathSegment == "channel") return MatrixCursor(arrayOf("_id", "package_name", "display_name")).apply {
+            if (on) addRow(arrayOf<Any?>(7, context!!.packageName, "Popular now"))
+        }
+        if (uri.lastPathSegment == "preview_program") return MatrixCursor(arrayOf(
+            "_id", "package_name", "channel_id", "weight", "title", "short_description", "intent_uri", "browsable",
+        )).apply {
+            if (on) listOf("Night Ferry", "Glasshouse", "The Quiet Mile").forEachIndexed { i, t ->
+                val go = Intent(context, Player::class.java).putExtra("title", t).putExtra("at", 0)
+                addRow(arrayOf<Any?>(50 + i, context!!.packageName, 7, 10 - i, t, "Suggested by a pretend streaming service.", go.toUri(Intent.URI_INTENT_SCHEME), 1))
+            }
+        }
         val c = MatrixCursor(arrayOf(
             "_id", "package_name", "title", "episode_title", "season_display_number", "episode_display_number", "short_description",
             "poster_art_uri", "intent_uri", "last_playback_position_millis", "duration_millis", "last_engagement_time_utc_millis", "browsable",

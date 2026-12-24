@@ -5,6 +5,8 @@ data class Media(
     val key: String,
     /** Set for Jellyfin items. */
     val jellyfinId: String? = null,
+    /** Set for episodes. */
+    val seriesId: String? = null,
     /** Set for items another app published. */
     val packageName: String? = null,
     val intentUri: String? = null,

@@ -211,7 +211,7 @@ private fun HomeScreen(model: HomeModel, host: SettingsHost) {
         Tile("Featured banner", Icons.Rounded.ViewCarousel, "Random picks from your own Jellyfin", onOff(model.showHero)) { model.toggleHero() }
     }
     Tile(
-        "Lists other apps share", Icons.Rounded.History, "Continue Watching that apps give to Android TV",
+        "Lists other apps share", Icons.Rounded.History, "Their Continue Watching, and suggestions in For You",
         if (model.otherApps && !host.listingsAllowed()) "Allow" else onOff(model.otherApps),
     ) { if (model.otherApps && !host.listingsAllowed()) host.askListings() else model.toggleOtherApps() }
     Tile(
