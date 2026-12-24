@@ -41,6 +41,9 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     /** Why Jellyfin's rows are missing or old, or null when all is well. */
     var problem by mutableStateOf<String?>(null); private set
 
+    /** Who has suggestions for For You: id and name. Also those that are switched off. */
+    var suggesters by mutableStateOf<List<Pair<String, String>>>(emptyList()); private set
+    var notForYou by mutableStateOf(prefs.notForYou); private set
     private var picks by mutableStateOf<List<Media>>(emptyList())
     /** What [picks] was made with, or null when it should be made again. */
     private var pickedFor: Any? = null
@@ -141,7 +144,8 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     private fun loadPicks(returning: Boolean) {
         val s = session
         val allowed = otherApps && WatchNext.allowed(getApplication())
-        val wanted = Triple(s?.userId, s?.url, allowed)
+        val off = notForYou
+        val wanted = listOf(s?.userId, s?.url, allowed, off)
         // Making it again shuffles it, so not while someone may be looking.
         val old = returning && SystemClock.elapsedRealtime() - pickedAt > PICKS_AGE
         if (pickedFor == wanted && !old) return
@@ -155,25 +159,39 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
             catch (_: Exception) { complete = false; emptyList() }
 
             coroutineScope {
-                val fromApps = async(Dispatchers.IO) {
-                    if (allowed) Picks.read(getApplication(), if (s != null) Apps.JELLYFIN_CLIENTS else emptySet()) else emptyList()
-                }
-                val mine = if (s == null) emptyList() else {
-                    val suggested = async { part { jellyfin.suggestions(s) } }
-                    val films = async { part { jellyfin.recommendations(s) } }
+                val fromApps = async(Dispatchers.IO) { readPicks() }
+                val own = s.takeIf { JELLYFIN !in off }
+                val mine = if (own == null) emptyList() else {
+                    val suggested = async { part { jellyfin.suggestions(own) } }
+                    val films = async { part { jellyfin.recommendations(own) } }
                     val series = (resume + others.firstOrNull { it.key == "next" }?.items.orEmpty()).mapNotNull { it.seriesId }
-                        .distinct().take(3).map { async { part { jellyfin.similar(s, it) } } }
+                        .distinct().take(3).map { async { part { jellyfin.similar(own, it) } } }
                     suggested.await() + films.await().flatMap { it.items } + series.flatMap { it.await() }
                 }
-                val library = if (s == null) emptyList() else part { jellyfin.everything(s) }
-                val apps = fromApps.await()
-                val watching = elsewhere
+                val library = if (own == null) emptyList() else part { jellyfin.everything(own) }
+                val everyApp = fromApps.await()
+                suggesters = suggesters(everyApp)
+                val apps = everyApp.filter { it.first().packageName !in off }
+                val watching = elsewhere.filter { it.packageName !in off }
                 picks = withContext(Dispatchers.Default) { ForYou.combine(listOf(mine) + apps, library + watching, PICKS) }
                 Log.i("Moonhome", "for you: ${picks.size} cards, ${picks.count { it.places.isNotEmpty() }} in more than one place, ${library.size} titles on Jellyfin")
                 pickedFor = wanted.takeIf { complete }
                 pickedAt = SystemClock.elapsedRealtime()
             }
         }
+    }
+
+    private fun readPicks() =
+        if (!otherApps || !WatchNext.allowed(getApplication())) emptyList()
+        // These suggest what Jellyfin already does.
+        else Picks.read(getApplication(), if (session != null) Apps.JELLYFIN_CLIENTS else emptySet())
+
+    private fun suggesters(apps: List<List<Media>>) = (if (session != null) listOf(JELLYFIN to "Jellyfin") else emptyList()) +
+        apps.map { it.first().packageName!! to it.first().sourceLabel }
+
+    /** For settings over another app, when Home hasn't been up yet to find out. */
+    fun findSuggesters() {
+        if (suggesters.isEmpty()) viewModelScope.launch { suggesters = suggesters(withContext(Dispatchers.IO) { readPicks() }) }
     }
 
     fun connect(s: Session?) {
@@ -226,6 +244,11 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     fun toggleSaverPictures() { saverPictures = !saverPictures; prefs.saverPictures = saverPictures }
     fun changeSaverDim(to: Int) { saverDim = to; prefs.saverDim = to }
     fun chooseLayout(to: HomeLayout) { layout = to; prefs.layout = to }
+    fun toggleForYou(id: String) {
+        notForYou = if (id in notForYou) notForYou - id else notForYou + id
+        prefs.notForYou = notForYou
+        loadPicks(returning = false)
+    }
     fun toggleHero() { showHero = !showHero; prefs.showHero = showHero }
     fun toggleOtherApps() { otherApps = !otherApps; prefs.otherApps = otherApps; start() }
     /** Turning it off also forgets what was remembered. */
@@ -237,6 +260,7 @@ class HomeModel(app: Application) : AndroidViewModel(app) {
     fun choosePlayer(pkg: String?) { player = pkg; prefs.player = pkg }
 
     companion object {
+        const val JELLYFIN = "jellyfin"
         private const val PICKS = 60
         private const val PICKS_AGE = 30 * 60_000L
         private var shared: HomeModel? = null

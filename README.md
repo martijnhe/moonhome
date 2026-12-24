@@ -18,8 +18,8 @@ Moonhome is its own code and not made by the Moonfin team; the colours, sizes an
 - **For You**: one row that mixes suggestions from your Jellyfin server with the ones streaming apps make for
   Android TV home screens. A title that several of them have is one card, and picking it asks where to watch.
   Apps only tell what they suggest, not everything they have, so a title can be on a service without showing it.
-  The apps choose what they suggest, and not every app does; switch them off with "Lists other apps share" in
-  Settings > Home screen
+  The apps choose what they suggest, and not every app does. Pick which ones take part, Jellyfin included, in
+  Settings > Home screen > For You
 - **Search** through your apps and Jellyfin
 - **Settings** in the same style, in Google TV's order. What only Google's settings app may change
   (Wi-Fi, accounts, pairing, resolution) is in the menu too, with an arrow, and opens Google's page

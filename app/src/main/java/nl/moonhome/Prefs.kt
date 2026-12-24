@@ -57,6 +57,11 @@ class Prefs(context: Context) {
         get() = sp.getStringSet("askedForRows", emptySet())!!.toSet()
         set(v) = sp.edit { putStringSet("askedForRows", v) }
 
+    /** What the user keeps out of For You: package names, or [HomeModel.JELLYFIN]. */
+    var notForYou: Set<String>
+        get() = sp.getStringSet("notForYou", emptySet())!!.toSet()
+        set(v) = sp.edit { putStringSet("notForYou", v) }
+
     var layout: HomeLayout
         get() = HomeLayout.entries.firstOrNull { it.name == sp.getString("layout", null) } ?: HomeLayout.Moonfin
         set(v) = sp.edit { putString("layout", v.name) }

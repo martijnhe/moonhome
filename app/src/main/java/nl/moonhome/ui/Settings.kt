@@ -41,6 +41,7 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Recommend
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SettingsRemote
@@ -92,6 +93,7 @@ private sealed class Page(val title: String) {
     data object System : Page("System")
     data object About : Page("About")
     data object Home : Page("Home screen")
+    data object ForYou : Page("For You")
     data object Jellyfin : Page("Jellyfin")
     data object Connect : Page("Connect Jellyfin")
 }
@@ -132,6 +134,7 @@ fun SettingsPanel(model: HomeModel, host: SettingsHost, onBack: () -> Unit) {
         return
     }
     BackHandler(onBack = ::back)
+    LaunchedEffect(Unit) { model.findSuggesters() }
     // Signing in or out, or uninstalling, changes which items there are.
     key(page.title, model.session == null) {
         remember { focus.claimed = false; focus.first = null }
@@ -153,7 +156,8 @@ fun SettingsPanel(model: HomeModel, host: SettingsHost, onBack: () -> Unit) {
                     Page.Access -> Access(host)
                     Page.System -> SystemPage(host, ::go)
                     Page.About -> host.tv.about.forEach { (name, value) -> Tile(name, detail = value) {} }
-                    Page.Home -> HomeScreen(model, host)
+                    Page.Home -> HomeScreen(model, host, ::go)
+                    Page.ForYou -> ForYouPage(model)
                     Page.Jellyfin -> JellyfinPage(model, host, ::go)
                     Page.Connect -> {}
                 }
@@ -168,7 +172,7 @@ fun SettingsPanel(model: HomeModel, host: SettingsHost, onBack: () -> Unit) {
 private fun Root(model: HomeModel, host: SettingsHost, go: (Page) -> Unit) {
     val net = host.tv.network
     Tile("Jellyfin", Icons.Rounded.PlayCircle, model.session?.let { "${it.userName} on ${it.serverName}" } ?: "Not connected") { go(Page.Jellyfin) }
-    Tile("Home screen", Icons.Rounded.Home, "Banner, Continue Watching") { go(Page.Home) }
+    Tile("Home screen", Icons.Rounded.Home, "Layout, Continue Watching, For You") { go(Page.Home) }
     Tile("Display & sound", Icons.Rounded.Tv, "Picture, volume, text size") { go(Page.Display) }
     Tile("Network & internet", Icons.Rounded.Wifi, net.first) { go(Page.Network) }
     Tile("Screensaver", Icons.Rounded.Wallpaper, if (host.tv.screensaverOn) "Moonhome" else "Off, or another one") { go(Page.Saver) }
@@ -203,13 +207,17 @@ private fun JellyfinPage(model: HomeModel, host: SettingsHost, go: (Page) -> Uni
 }
 
 @Composable
-private fun HomeScreen(model: HomeModel, host: SettingsHost) {
+private fun HomeScreen(model: HomeModel, host: SettingsHost, go: (Page) -> Unit) {
     Tile("Layout", Icons.Rounded.Dashboard, model.layout.detail, model.layout.label) {
         model.chooseLayout(HomeLayout.entries[(model.layout.ordinal + 1) % HomeLayout.entries.size])
     }
     if (model.layout == HomeLayout.Moonfin) {
         Tile("Featured banner", Icons.Rounded.ViewCarousel, "Random picks from your own Jellyfin", onOff(model.showHero)) { model.toggleHero() }
     }
+    if (model.suggesters.isNotEmpty()) Tile(
+        "For You", Icons.Rounded.Recommend, "Choose which apps are in it",
+        "${model.suggesters.count { it.first !in model.notForYou }} of ${model.suggesters.size}",
+    ) { go(Page.ForYou) }
     Tile(
         "Lists other apps share", Icons.Rounded.History, "Their Continue Watching, and suggestions in For You",
         if (model.otherApps && !host.listingsAllowed()) "Allow" else onOff(model.otherApps),
@@ -223,6 +231,14 @@ private fun HomeScreen(model: HomeModel, host: SettingsHost) {
     }
     Tile("Run setup again", Icons.Rounded.RestartAlt, "Changes nothing until you do") { host.runSetup() }
     SystemTile("Default home app", Icons.Rounded.Home, host, Settings.ACTION_HOME_SETTINGS)
+}
+
+@Composable
+private fun ForYouPage(model: HomeModel) {
+    model.suggesters.forEach { (id, name) ->
+        val icon = model.apps.firstOrNull { it.packageName == id }?.icon
+        Tile(name, if (icon == null) Icons.Rounded.PlayCircle else null, value = onOff(id !in model.notForYou), picture = icon) { model.toggleForYou(id) }
+    }
 }
 
 @Composable
